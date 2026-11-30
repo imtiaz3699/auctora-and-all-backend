@@ -1,0 +1,44 @@
+import mongoose from "mongoose";
+
+const auctionSchema = new mongoose.Schema({
+    title: {
+        type: String,
+        required: true,
+        trim: true,
+    },
+    description: {
+        type: String,
+        required: true,
+        trime: true,
+    },
+    auctionNumber: {
+        type: String,
+        required: true,
+        trim: true,
+    },
+    startDate: {
+        type: Date,
+        required: true
+    },
+    endDate: {
+        type: Date,
+        required: true
+    },
+    status: {
+        type: String,
+        enum: ["DRAFT", "UPCOMING", "LIVE", "COMPLETED", "CANCELLED"],
+        default: "DRAFT"
+    },
+    currency: {
+        type: String,
+        default: "USD"
+    },
+    createdBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+    }
+
+}, { timeStamps: true })
+
+export const Auction = mongoose.model("Auction", auctionSchema)
