@@ -14,6 +14,14 @@ const userAppSchema = new mongoose.Schema({
         required: true,
         lowercase: true,
         trim: true,
+    },
+    isAllowed: {
+        type: Boolean,
+        default: false,
+    },
+    isEmailVerified: {
+        type: Boolean,
+        default: false,
     }
 })
 userAppSchema.index(
@@ -42,21 +50,22 @@ const userSchema = new mongoose.Schema({
     appName: {
         type: [String],
         default: [],
+    },
+    isEmailVerified: {
+        type: Boolean,
+        default: false,
+    },
+    emailVerificationToken: {
+        type: String,
+        default: null,
+    },
+    emailVerificationTokenExpiry: {
+        type: Date,
+        default: null,
     }
 }, { timestamps: true })
 
-userSchema.pre('save', async function (next) {
-    if (this.isNew) {
-        const existingUserApp = await UserApp.findOne({
-            email:this.email,
-            appName:this.appName,
-        });
-        if(existingUserApp) {
-            throw new Error("This email is already registered for this application.")
-        }
-    }
-    next();
-})
+
 
 
 userSchema.pre('save', async function () {
@@ -71,4 +80,4 @@ const User = mongoose.model("User", userSchema);
 
 
 
-export {User,UserApp};
+export { User, UserApp };
