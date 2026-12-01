@@ -44,7 +44,18 @@ const lotSchema = new mongoose.Schema({
         default: 0,
     },
 
-    images: [String],
+    images: [
+        {
+            url: {
+                type: String,
+                required: true,
+            },
+            public_id: {
+                type: String,
+                required: true,
+            },
+        },
+    ],
 
     status: {
         type: String,

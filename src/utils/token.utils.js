@@ -12,7 +12,31 @@ export const generateAccessToken = (user) => {
         }
     );
 }
+export const generateDashboardAccessToken = (user) => {
+    return jwt.sign(
+        {
+            id: user._id,
+            email: user.email,
+            appName: user.appName,
+        },
+        process.env.ACCESS_TOKEN_DASHBOARD_SECRET,
+        {
+            expiresIn: process.env.ACCESS_TOKEN_EXPIRY || "15m"
+        }
+    );
+}
 
+export const generateDashboardRefreshToken = (id) => {
+    return jwt.sign(
+        {
+            id: id,
+        },
+        process.env.REFRESH_TOKEN_DASHBOARD_SECRET,
+        {
+            expiresIn: process.env.REFRESH_TOKEN_EXPIRY || "7d",
+        }
+    )
+}
 export const generateRefreshToken = (id) => {
     return jwt.sign(
         {

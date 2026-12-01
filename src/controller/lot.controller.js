@@ -1,6 +1,8 @@
 import { Lot } from "../models/lot.model.js";
+import { uploadToCloudinary, deleteFromCloudinary } from "../services/services.cloudinary.js";
 
 export const createLot = async (req, res) => {
+    let uploadedImages = [];
     if (!req.body) {
         return res.status(409).json({
             success: false,
@@ -8,7 +10,18 @@ export const createLot = async (req, res) => {
         })
     }
     try {
-        const { auctionId, lotNumber, title, description, brand, model, startingPrice, currentBid, images, } = req.body;
+        const { auctionId, lotNumber, title, description, brand, model, startingPrice, currentBid } = req.body;
+        if (req.files?.length) {
+            uploadedImages = await Promise.all(
+                req.files.map((file) =>
+                    uploadToCloudinary(
+                        file.buffer,
+                        "auction-lots"
+                    )
+                )
+            );
+        }
+
         const error = {};
         if (!lotNumber) {
             error.lotNumber = "Lot number is required."
@@ -58,7 +71,7 @@ export const createLot = async (req, res) => {
             model,
             startingPrice,
             currentBid,
-            images
+            images: uploadedImages,
         })
         return res.status(200).json({
             success: true,
@@ -66,6 +79,11 @@ export const createLot = async (req, res) => {
             lot: lot,
         })
     } catch (e) {
+        await Promise.allSettled(
+            uploadedImages.map((image) =>
+                deleteFromCloudinary(image.public_id)
+            )
+        );
         return res.status(500).json({
             success: false,
             message: `Server error ${e}`
@@ -150,7 +168,7 @@ export const getSingleLot = async (req, res) => {
 }
 
 export const getLotsByAuctionId = async (req, res) => {
-    const id = req.params.id;
+    const id = req.params.auctionId;
     const page = 1;
     const limit = 10;
     const skip = (page - 1) * limit;

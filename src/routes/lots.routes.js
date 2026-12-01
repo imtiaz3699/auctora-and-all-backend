@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { createLot, updateLot, getAllLots, getSingleLot, getLotsByAuctionId, deleteLot } from '../controller/lot.controller.js'
 import { authenticate } from '../middleware/auth.js';
+import  upload  from "../middleware/upload.middleware.js";
 const router = Router();
-router.post("/create-lot", authenticate, createLot);
+router.post("/create-lot", authenticate, upload.array("images",10), createLot);
 router.put("/update-lot/:id", authenticate, updateLot);
 router.get("/get-all-lots", authenticate, getAllLots);
 router.get("/get-single-lot/:id", authenticate, getSingleLot);
