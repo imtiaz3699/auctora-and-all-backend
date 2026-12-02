@@ -62,7 +62,8 @@ const userSchema = new mongoose.Schema({
     emailVerificationTokenExpiry: {
         type: Date,
         default: null,
-    }
+    },
+    
 }, { timestamps: true })
 
 

@@ -1,6 +1,7 @@
 import { User, UserApp } from "../models/user.model.js"
 import mongoose from "mongoose"
 import { generateAccessToken, generateDashboardAccessToken, generateDashboardRefreshToken, generateRefreshToken, verifyRefreshToken } from "../utils/token.utils.js"
+import { Auction } from "../models/auction.model.js";
 
 
 
@@ -133,11 +134,27 @@ export const loginDashboard = async (req, res) => {
 }
 
 export const getAllUsers = async (req, res) => {
-    const page = req.query.page || 1;
-    const limit = req.query.limit || 10;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
     const skip = Math.ceil((page - 1) * limit);
     try {
+        const allUsers = await User.find()
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
 
+        const totalUsers = await User.countDocuments();
+
+        return res.status(200).json({
+            success: true,
+            data: allUsers,
+            pagination: {
+                totalUsers,
+                currentPage: page,
+                totalPages: Math.ceil(totalUsers / limit),
+                limit,
+            }
+        })
     } catch (e) {
         console.log(e);
         return res.sttatus(500).json({
@@ -146,3 +163,5 @@ export const getAllUsers = async (req, res) => {
         })
     }
 }
+
+
