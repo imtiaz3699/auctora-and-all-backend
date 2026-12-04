@@ -22,7 +22,10 @@
     "mongoose": "^9.13.1",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.1",
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "swagger-autogen": "^2.23.7",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",

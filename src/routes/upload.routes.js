@@ -6,6 +6,7 @@ const router = express.Router();
 
 router.post(
     "/images",
+    /* #swagger.tags = ['Uploads'] */
     upload.array("images", 10),
     uploadImages
 );

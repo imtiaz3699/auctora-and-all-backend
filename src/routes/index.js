@@ -1,0 +1,18 @@
+import { Router } from "express";
+
+import userRoutes from "./user.routes.js";
+import dashboardRoutes from "./dashboard.routes.js";
+import auctionRoutes from "./auction.routes.js";
+import lotsRoutes from "./lots.routes.js";
+import uploadRoutes from "./upload.routes.js";
+
+const router = Router();
+
+// All application routes
+router.use("/api/v1/users", userRoutes);
+router.use("/api/v1/dashboard", dashboardRoutes);
+router.use("/api/v1/auction", auctionRoutes);
+router.use("/api/v1/lots", lotsRoutes);
+router.use("/api/v1/uploads", uploadRoutes);
+
+export default router;

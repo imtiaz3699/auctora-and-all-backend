@@ -1,17 +1,5 @@
 import jwt from 'jsonwebtoken'
-export const generateAccessToken = (user) => {
-    return jwt.sign(
-        {
-            id: user._id,
-            email: user.email,
-            appName: user.appName,
-        },
-        process.env.ACCESS_TOKEN_SECRET,
-        {
-            expiresIn: process.env.ACCESS_TOKEN_EXPIRY || "15m"
-        }
-    );
-}
+
 export const generateDashboardAccessToken = (user) => {
     return jwt.sign(
         {
@@ -37,6 +25,19 @@ export const generateDashboardRefreshToken = (id) => {
         }
     )
 }
+export const generateAccessToken = (user) => {
+    return jwt.sign(
+        {
+            id: user._id,
+            email: user.email,
+            appName: user.appName,
+        },
+        process.env.ACCESS_TOKEN_SECRET,
+        {
+            expiresIn: process.env.ACCESS_TOKEN_EXPIRY || "15m"
+        }
+    );
+}
 export const generateRefreshToken = (id) => {
     return jwt.sign(
         {
@@ -52,7 +53,13 @@ export const generateRefreshToken = (id) => {
 export const verifyAccessToken = (token) => {
     return jwt.verify(token,process.env.ACCESS_TOKEN_SECRET);
 }
-
 export const verifyRefreshToken = (token) => {
     return jwt.verify(token,process.env.REFRESH_TOKEN_SECRET);
 }
+export const verifyDashboardRefreshToken = (token) => {
+    return jwt.verify(token,process.env.REFRESH_TOKEN_DASHBOARD_SECRET);
+}
+export const verfiyDashboardAccessToken = (token) => {
+    return jwt.verify(token,process.env.ACCESS_TOKEN_DASHBOARD_SECRET);
+}
+

@@ -3,11 +3,11 @@ import { loginDashboard, signupDashboard, getAllUsers } from "../controller/dash
 
 const router = Router();
 
-router.post("/auth/dashboard-login", loginDashboard);
-router.post("/auth/dashboard-signup", signupDashboard);
+router.post("/auth/dashboard-login",/* #swagger.tags = ['Dashboard'] */ loginDashboard);
+router.post("/auth/dashboard-signup",/* #swagger.tags = ['Dashboard'] */ signupDashboard);
 
 //user management
-router.get("/user-management/get-all-users", getAllUsers);
+router.get("/user-management/get-all-users",/* #swagger.tags = ['Dashboard'] */ getAllUsers);
 
 
 

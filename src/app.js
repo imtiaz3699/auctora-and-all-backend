@@ -1,26 +1,26 @@
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import fs from 'node:fs';
+import path from 'node:path';
 import cors from 'cors';
-import userRoutes from './routes/user.routes.js'
-import dashboardRoutes from './routes/dashboard.routes.js'
-import auctionRoutes from './routes/auction.routes.js'
-import lotsRoutes from './routes/lots.routes.js'
 import cookieParser from 'cookie-parser';
-import uploadRoutes from "./routes/upload.routes.js";
+import apiRoutes from './routes/index.js';
+
 const app = express();
+
+const swaggerDocument = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'swagger-output.json'), 'utf8')
+);
+
 app.use(cookieParser());
 app.use(cors());
 app.use(express.json());
-
-
-app.use("/api/v1/users", userRoutes);
-//auction routes
-app.use("/api/v1/auction", auctionRoutes);
-app.use("/api/v1/lots", lotsRoutes);
 app.use(express.urlencoded({ extended: true }));
-app.use("/api/v1/uploads", uploadRoutes);
 
+// Swagger UI
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
-//Dashboard routes
-app.use("/api/v1/dashboard",dashboardRoutes);
+// All API routes (prefixes like /api/v1/users are defined in routes/index.js)
+app.use(apiRoutes);
 
 export default app;
