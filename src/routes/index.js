@@ -5,6 +5,7 @@ import dashboardRoutes from "./dashboard.routes.js";
 import auctionRoutes from "./auction.routes.js";
 import lotsRoutes from "./lots.routes.js";
 import uploadRoutes from "./upload.routes.js";
+import roleRoutes from "./role.routes.js";
 
 const router = Router();
 
@@ -14,5 +15,6 @@ router.use("/api/v1/dashboard", dashboardRoutes);
 router.use("/api/v1/auction", auctionRoutes);
 router.use("/api/v1/lots", lotsRoutes);
 router.use("/api/v1/uploads", uploadRoutes);
+router.use("/api/v1/role", roleRoutes);
 
 export default router;

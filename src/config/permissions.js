@@ -1,0 +1,82 @@
+
+const auctionDashboardPermissions = {
+    users: {
+        label: "User Management",
+        permissions: [
+            {
+                label: "Create Users",
+                value: "users.create"
+            },
+            {
+                label: "View Users",
+                value: "users.read"
+            },
+            {
+                label: "Update Users",
+                value: "users.update"
+            },
+            {
+                label: "Delete Users",
+                value: "users.delete"
+            }
+        ]
+    },
+
+    auctions: {
+        label: "Auction Management",
+        permissions: [
+            {
+                label: "Create Auctions",
+                value: "auctions.create"
+            },
+            {
+                label: "View Auctions",
+                value: "auctions.read"
+            },
+            {
+                label: "Update Auctions",
+                value: "auctions.update"
+            },
+            {
+                label: "Delete Auctions",
+                value: "auctions.delete"
+            }
+        ]
+    },
+
+    lots: {
+        label: "Lot Management",
+        permissions: [
+            {
+                label: "Create Lots",
+                value: "lots.create"
+            },
+            {
+                label: "View Lots",
+                value: "lots.read"
+            },
+            {
+                label: "Update Lots",
+                value: "lots.update"
+            },
+            {
+                label: "Delete Lots",
+                value: "lots.delete"
+            }
+        ]
+    }
+};
+const auctionPermissions = {
+
+}
+
+const erpPermissions = {
+
+}
+export const permission = {
+    auctionDashboard: auctionDashboardPermissions,
+    auction: auctionPermissions,
+    erp: erpPermissions
+}
+
+export default auctionDashboardPermissions;

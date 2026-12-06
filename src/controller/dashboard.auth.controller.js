@@ -137,8 +137,20 @@ export const getAllUsers = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const skip = Math.ceil((page - 1) * limit);
+    const { search, status } = req.query;
     try {
-        const allUsers = await User.find()
+        const filter = {};
+        if (search) {
+            filter.$or = [
+                { fullName: { $regex: search, $options: "i" } },
+                { email: { $regex: search, $options: "i" } }
+            ]
+        }
+        if(status) {
+            filter.status = status;
+        }
+
+        const allUsers = await User.find(filter)
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
@@ -163,6 +175,8 @@ export const getAllUsers = async (req, res) => {
         })
     }
 }
+
+
 
 
 

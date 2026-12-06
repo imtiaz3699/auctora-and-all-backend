@@ -1,5 +1,5 @@
 import { verfiyDashboardAccessToken } from "../utils/token.utils.js"
-export const authenticate = (req, res, next) => {
+export const dashboardAuthenticate = (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
         if (!authHeader || !authHeader.startsWith("Bearer")) {

@@ -22,6 +22,11 @@ const userAppSchema = new mongoose.Schema({
     isEmailVerified: {
         type: Boolean,
         default: false,
+    },
+    roleId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Role",
+        default: null,
     }
 })
 userAppSchema.index(
@@ -63,7 +68,7 @@ const userSchema = new mongoose.Schema({
         type: Date,
         default: null,
     },
-    
+
 }, { timestamps: true })
 
 

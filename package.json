@@ -25,6 +25,7 @@
     "nodemon": "^3.1.14",
     "swagger-autogen": "^2.23.7",
     "swagger-jsdoc": "^6.3.0",
+    "swagger-model-validator": "^3.0.21",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
