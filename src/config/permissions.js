@@ -66,17 +66,11 @@ const auctionDashboardPermissions = {
         ]
     }
 };
-const auctionPermissions = {
 
-}
-
-const erpPermissions = {
-
-}
 export const permission = {
     auctionDashboard: auctionDashboardPermissions,
-    auction: auctionPermissions,
-    erp: erpPermissions
+    // auction: auctionPermissions,
+    // erp: erpPermissions
 }
 
 export default auctionDashboardPermissions;

@@ -2,6 +2,7 @@ import { User, UserApp } from "../models/user.model.js"
 import mongoose from "mongoose"
 import { generateAccessToken, generateDashboardAccessToken, generateDashboardRefreshToken, generateRefreshToken, verifyRefreshToken } from "../utils/token.utils.js"
 import { Auction } from "../models/auction.model.js";
+import { permission } from "../config/permissions.js";
 
 
 
@@ -146,7 +147,7 @@ export const getAllUsers = async (req, res) => {
                 { email: { $regex: search, $options: "i" } }
             ]
         }
-        if(status) {
+        if (status) {
             filter.status = status;
         }
 
@@ -175,6 +176,8 @@ export const getAllUsers = async (req, res) => {
         })
     }
 }
+
+
 
 
 
