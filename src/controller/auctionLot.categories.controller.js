@@ -127,32 +127,13 @@ export const updateAuctionLotCategory = async (req, res) => {
             });
         }
 
-        const category = await AuctionLotCategories.findById(id);
-
+        const category = await AuctionLotCategories.findByIdAndUpdate(id, { name, description });
         if (!category) {
             return res.status(404).json({
                 success: false,
                 message: "Category not found."
             });
         }
-
-        const duplicate = await AuctionLotCategories.findOne({
-            _id: { $ne: id },
-            name: name.trim(),
-        });
-
-        if (duplicate) {
-            return res.status(409).json({
-                success: false,
-                message: "Category already exists."
-            });
-        }
-
-        category.name = name.trim();
-        category.description = description?.trim() || "";
-
-        await category.save();
-
         return res.status(200).json({
             success: true,
             message: "Category updated successfully.",

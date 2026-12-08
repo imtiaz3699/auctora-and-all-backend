@@ -1,4 +1,7 @@
 import { Auction } from "../models/auction.model.js";
+import { getBucket } from "../config/gridfs.js";
+import { Readable } from "node:stream";
+import mongoose from "mongoose";
 
 export const createAuction = async (req, res) => {
     if (!req.body) {
@@ -8,7 +11,7 @@ export const createAuction = async (req, res) => {
         })
     }
     try {
-        const { title, description, auctionNumber, startDate, endDate, createdBy } = req.body;
+        const { title, description, auctionNumber, startDate, endDate, createdBy, categoryId } = req.body;
         const error = {};
         if (!title) {
             error.title = "Title is required."
@@ -46,13 +49,32 @@ export const createAuction = async (req, res) => {
                 message: "Auction already exists."
             })
         }
+        let thumbnailId = null;
+        if (req.file) {
+            const bucket = getBucket();
+            const uploadStream = bucket.openUploadStream(
+                req.file.originalName,
+                {
+                    contentType: req.file.mimeType
+                }
+            );
+            await new Promise((resolve, reject) => {
+                Readable.from(req.file.buffer)
+                    .pipe(uploadStream)
+                    .on("error", reject);
+                uploadStream.on("finish", resolve);
+            })
+            thumbnailId = uploadStream.id;
+        }
         const auction = await Auction.create({
             title,
             description,
             auctionNumber,
             startDate,
             endDate,
-            createdBy: req.user.id
+            createdBy: req.user.id,
+            thumbnail: thumbnailId,
+            categoryId: categoryId,
         })
         return res.status(200).json({
             success: true,
@@ -159,6 +181,48 @@ export const deleteAuction = async (req, res) => {
             success: false,
             message: "Auction has been deleted successfully"
         })
+    } catch (e) {
+        console.log(e);
+        return res.status(500).json({
+            success: false,
+            message: "Server error."
+        })
+    }
+}
+
+
+export const getAuctionThumbnail = async (req, res) => {
+    try {
+        const { thumbnailId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(thumbnailId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid thumbnail ID."
+            })
+        }
+        const bucket = getBucket();
+
+        const files = await bucket.find({
+            _id: new mongoose.Types.ObjectId(thumbnailId)
+        }).toArray();
+        if (!files.length) {
+            return res.status(404).json({
+                success: false,
+                message: "Thumbnail not found."
+            })
+        }
+        res.set("Content-Type", files[0].contentType);
+        const downloadStream = bucket.openDownloadStream(
+            new mongoose.Types.ObjectId(thumbnailId)
+        )
+        downloadStream.on("error", (error) => {
+            console.log(error);
+            if (!res.headersSent) {
+                res.status(500).end();
+            }
+        })
+        downloadStream.pipe(res);
     } catch (e) {
         console.log(e);
         return res.status(500).json({

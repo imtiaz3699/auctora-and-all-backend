@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 
 const auctionSchema = new mongoose.Schema({
+    thumbnail: {
+        type: mongoose.Schema.Types.ObjectId,
+        default: null,
+    },
     title: {
         type: String,
         required: true,
@@ -15,6 +19,12 @@ const auctionSchema = new mongoose.Schema({
         type: String,
         required: true,
         trim: true,
+    },
+    categoryId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "AuctionLotCategories",
+        required: true,
+        default: null,
     },
     startDate: {
         type: Date,
