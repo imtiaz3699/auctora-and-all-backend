@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { loginDashboard, signupDashboard, getAllUsers } from "../controller/dashboard.auth.controller.js";
 import { dashboardAuthenticate } from "../middleware/dashboard.authenticate.js";
-import { getPermissions } from "../controller/role.controller.js";
 
 const router = Router();
 

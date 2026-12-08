@@ -1,6 +1,6 @@
 
-import Role from "../models/role.model.js";
-import { permission as dashboardPermissions, permission } from '../config/permissions.js'
+import Role from "../../../models/role.model.js";
+import { permission as dashboardPermissions, permission } from '../../../config/permissions.js'
 import mongoose from "mongoose";
 
 
