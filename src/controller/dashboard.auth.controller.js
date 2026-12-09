@@ -34,7 +34,7 @@ export const signupDashboard = async (req, res) => {
             }
             let user = await User.findOne({ email }).session(session);
             if (!user) {
-                const users = await User.create([{ fullName, email, password, appName: [appName] }], { session });
+                const users = await User.create([{ fullName, email, password, appName: [appName],isSuperAdmin:true }], { session });
                 user = users[0];
             } else {
                 user = await User.findByIdAndUpdate(user._id, {
@@ -82,6 +82,7 @@ export const loginDashboard = async (req, res) => {
         }
 
         const user = await User.findOne({ email })
+        console.log(user,'fasdlfjashdlkfjshadljkfha')
         if (!user) {
             return res.status(400).json({
                 success: false,

@@ -65,6 +65,27 @@ const auctionDashboardPermissions = {
             }
         ]
     },
+    lots: {
+        label: "Category Management",
+        permissions: [
+            {
+                label: "Create Category",
+                value: "category.create"
+            },
+            {
+                label: "View Category",
+                value: "category.read"
+            },
+            {
+                label: "Update Category",
+                value: "category.update"
+            },
+            {
+                label: "Delete Category",
+                value: "category.delete"
+            }
+        ]
+    },
     all: {
         label: "All Permissions",
         permissions: [

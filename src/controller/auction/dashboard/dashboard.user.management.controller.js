@@ -40,6 +40,12 @@ export const createDashboardUser = async (req, res) => {
             }
             let user = await User.findOne({ email }).session(session);
             if (!user) {
+                if (roleId && !mongoose.Types.ObjectId.isValid(roleId)) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "Please select a correct role."
+                    })
+                }
                 const users = await User.create([{ fullName, email, password, appName: [appName] }], { session });
                 user = users[0]
             } else {
@@ -82,7 +88,12 @@ export const updateUser = async (req, res) => {
     }
     try {
         const { fullName, email, password, roleId } = req.body;
-
+        if (roleId && !mongoose.Types.ObjectId.isValid(roleId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select correct role."
+            })
+        }
         await session.withTransaction(async () => {
 
             const user = await User.findById(id).session(session);
@@ -109,12 +120,21 @@ export const updateUser = async (req, res) => {
             }
 
             // Update application role
-            if (roleId) {
-                await UserApp.findOneAndUpdate(
-                    { $set: { roleId } },
-                    { session, runValidators: true }
-                );
-            }
+
+            await UserApp.findOneAndUpdate(
+                {
+                    email: user.email,
+                    appName: "auctionDashboard"
+                },
+                {
+                    $set: { roleId }
+                },
+                {
+                    session,
+                    runValidators: true
+                }
+            );
+
             if (email) {
                 await UserApp.findOneAndUpdate(
                     { $set: { roleId } },
@@ -218,40 +238,61 @@ export const getAllUsers = async (req, res) => {
 }
 
 
+
 export const deleteUser = async (req, res) => {
     const { id } = req.params;
+    const { appName } = req.body;
+
     const session = await mongoose.startSession();
 
     try {
-        const { appName } = req.body;
+        // Prevent deleting yourself
+        if (req.user.id.toString() === id.toString()) {
+            return res.status(400).json({
+                success: false,
+                message: "You cannot delete yourself."
+            });
+        }
+
         await session.withTransaction(async () => {
             const user = await User.findOneAndUpdate(
-                { _id: id, appName: appName },
-                { $pull: { appName: appName } },
-                { session }
+                { _id: id, appName },
+                { $pull: { appName } },
+                { new: true, session }
             );
-            console.log(user)
+
             if (!user) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'User does not exists.'
-                })
+                const error = new Error("User does not exist in this application.");
+                error.statusCode = 404;
+                throw error;
             }
 
-            const deleteUser = await UserApp.findOneAndDelete({ email: user.email }).session(session);
-        })
+            // Delete only this application's association
+            await UserApp.findOneAndDelete({
+                email: user.email,
+                appName
+            }).session(session);
+
+            // Delete the main user if no applications remain
+            if (user.appName.length === 0) {
+                await User.findByIdAndDelete(user._id).session(session);
+            }
+        });
+
         return res.status(200).json({
             success: true,
             message: "User deleted successfully."
-        })
+        });
+
     } catch (e) {
         return res.status(e.statusCode || 500).json({
-            succes: false,
+            success: false,
             message: e.message
-        })
+        });
     } finally {
-        session.endSession();
+        await session.endSession();
     }
-}
+};
+
 
 

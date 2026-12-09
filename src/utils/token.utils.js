@@ -6,6 +6,7 @@ export const generateDashboardAccessToken = (user) => {
             id: user._id,
             email: user.email,
             appName: user.appName,
+            isSuperAdmin: user.isSuperAdmin,
         },
         process.env.ACCESS_TOKEN_DASHBOARD_SECRET,
         {
@@ -51,15 +52,15 @@ export const generateRefreshToken = (id) => {
 }
 
 export const verifyAccessToken = (token) => {
-    return jwt.verify(token,process.env.ACCESS_TOKEN_SECRET);
+    return jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
 }
 export const verifyRefreshToken = (token) => {
-    return jwt.verify(token,process.env.REFRESH_TOKEN_SECRET);
+    return jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
 }
 export const verifyDashboardRefreshToken = (token) => {
-    return jwt.verify(token,process.env.REFRESH_TOKEN_DASHBOARD_SECRET);
+    return jwt.verify(token, process.env.REFRESH_TOKEN_DASHBOARD_SECRET);
 }
 export const verfiyDashboardAccessToken = (token) => {
-    return jwt.verify(token,process.env.ACCESS_TOKEN_DASHBOARD_SECRET);
+    return jwt.verify(token, process.env.ACCESS_TOKEN_DASHBOARD_SECRET);
 }
 

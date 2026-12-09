@@ -8,36 +8,42 @@ import {
 } from "../controller/auctionLot.categories.controller.js";
 
 import { dashboardAuthenticate } from "../middleware/dashboard.authenticate.js";
+import { authorizePermissions } from "../middleware/auction/dashboard/authorizePermissions.js";
 
 const router = Router();
 
 router.post(
     "/create-auction-lot-category",
-    // dashboardAuthenticate,
+    dashboardAuthenticate,
+    authorizePermissions("category.create"),
     createAuctionLotCategory
 );
 
 router.get(
     "/get-all-auction-lot-categories",
-    // dashboardAuthenticate,
+    dashboardAuthenticate,
+    authorizePermissions("category.read"),
     getAuctionLotCategories
 );
 
 router.get(
     "/get-auction-lot-category/:id",
-    // dashboardAuthenticate,
+    dashboardAuthenticate,
+    authorizePermissions("category.read"),
     getAuctionLotCategoryById
 );
 
 router.put(
     "/update-auction-lot-category/:id",
-    // dashboardAuthenticate,
+    dashboardAuthenticate,
+    authorizePermissions("category.update"),
     updateAuctionLotCategory
 );
 
 router.delete(
     "/delete-auction-lot-category/:id",
-    // dashboardAuthenticate,
+    dashboardAuthenticate,
+    authorizePermissions("category.delete"),
     deleteAuctionLotCategory
 );
 

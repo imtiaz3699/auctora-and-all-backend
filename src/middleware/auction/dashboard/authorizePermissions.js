@@ -3,8 +3,10 @@ import Role from "../../../models/role.model.js";
 export const authorizePermissions = (permission) => {
 
     return async (req, res, next) => {
-
         try {
+            if (req.user.isSuperAdmin === true) {
+                return next();
+            }
             const userApp = await UserApp.findOne({
                 email: req.user.email,
                 appName: "auctionDashboard"
@@ -17,7 +19,7 @@ export const authorizePermissions = (permission) => {
             }
 
             const role = await Role.findById(userApp.roleId);
-            
+
             if (!role) {
                 return res.status(403).json({
                     success: false,

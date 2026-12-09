@@ -2,22 +2,32 @@ import { Router } from 'express';
 import { createLot, updateLot, getAllLots, getSingleLot, getLotsByAuctionId, deleteLot } from '../controller/lot.controller.js'
 import { authenticate } from '../middleware/auth.js';
 import upload from "../middleware/upload.middleware.js";
+import { dashboardAuthenticate } from '../middleware/dashboard.authenticate.js';
+import { authorizePermissions } from '../middleware/auction/dashboard/authorizePermissions.js';
 const router = Router();
 router.post("/create-lot",
-    // authenticate, 
+    dashboardAuthenticate,
+    authorizePermissions("lots.create"),
     upload.array("images", 10),
     createLot);
-router.put("/update-lot/:id", upload.array("images", 10), updateLot);
+router.put("/update-lot/:id",
+    dashboardAuthenticate,
+    authorizePermissions("lots.update"),
+    upload.array("images", 10), updateLot);
 router.get("/get-all-lots",
-    // authenticate, 
+    dashboardAuthenticate,
+    authorizePermissions("lots.read"),
     getAllLots);
 router.get("/get-single-lot/:id",
-    // authenticate,
-     getSingleLot);
+    dashboardAuthenticate,
+    authorizePermissions("lots.read"),
+    getSingleLot);
 router.get("/get-lots-by-auctionId/:auctionId",
-    // authenticate,
-     getLotsByAuctionId);
-router.delete("/delete-lot/:id", 
-    // authenticate, 
+    dashboardAuthenticate,
+    authorizePermissions("lots.read"),
+    getLotsByAuctionId);
+router.delete("/delete-lot/:id",
+    dashboardAuthenticate,
+    authorizePermissions("lots.delete"),
     deleteLot);
 export default router;
