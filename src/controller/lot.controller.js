@@ -1,6 +1,7 @@
 import { Lot } from "../models/lot.model.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../services/services.cloudinary.js";
-
+import { Auction } from '../models/auction.model.js'
+import mongoose from "mongoose";
 export const createLot = async (req, res) => {
     let uploadedImages = [];
     if (!req.body) {
@@ -11,38 +12,17 @@ export const createLot = async (req, res) => {
     }
     try {
         const { auctionId, lotNumber, title, description, brand, model, startingPrice, currentBid } = req.body;
-        if (req.files?.length) {
-            uploadedImages = await Promise.all(
-                req.files.map((file) =>
-                    uploadToCloudinary(
-                        file.buffer,
-                        "auction-lots"
-                    )
-                )
-            );
-        }
-
         const error = {};
-        if (!lotNumber) {
-            error.lotNumber = "Lot number is required."
-        }
-        if (!title) {
-            error.title = "Title is required."
-        }
-        if (!description) {
-            error.description = "Descriptiono is required"
-        }
-        if (!brand) {
-            error.brand = "Brand is required."
-        }
-        if (!model) {
-            error.model = "Model is required."
-        }
-        if (!startingPrice) {
-            error.model = "Starting Price is required."
-        }
-        if (!currentBid) {
-            error.model = "Current bid is required."
+        if (!lotNumber) error.lotNumber = "Lot number is required."
+
+        if (!title) error.title = "Title is required."
+        if (!description) error.description = "Descriptiono is required"
+        if (!brand) error.brand = "Brand is required."
+        if (!model) error.model = "Model is required."
+        if (startingPrice === undefined || startingPrice === "") {
+            error.startingPrice = "Starting price is required."
+        } else if (!Number.isFinite(Number(startingPrice)) || Number(startingPrice) < 0) {
+            error.startingPrice = "Starting price must be a valid non-negative number."
         }
         if (Object.keys(error).length > 0) {
             return res.status(200).json({
@@ -50,6 +30,23 @@ export const createLot = async (req, res) => {
                 error: error
             })
         }
+        if (!mongoose.Types.ObjectId.isValid(auctionId)) {
+            return res.status(400), json({
+                success: false,
+                message: "Invalid auction ID."
+            })
+        }
+        if (auctionId) {
+            const auctionExists = await Auction.findById(auctionId);
+            if (!auctionExists) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Auction does not exists."
+                })
+            }
+        }
+
+
         const lotExists = await Lot.findOne({
             $or: [
                 { lotNumber },
@@ -62,15 +59,32 @@ export const createLot = async (req, res) => {
                 message: "Lot already exists."
             })
         }
+
+        if (req.files?.length) {
+            const results = await Promise.allSettled(
+                req.files.map(file =>
+                    uploadToCloudinary(file.buffer, "auction-lots")
+                )
+            );
+            uploadedImages = results.filter(result => result.status === 'fulfilled').map(result => result.value);
+            const failedUpload = results.find(result => result.status === "rejected")
+            if (failedUpload) {
+                await Promise.allSettled(
+                    uploadedImages.map(image => deleteFromCloudinary(image.public_id))
+                )
+                uploadedImages = [];
+                throw failedUpload.reason;
+            }
+        }
         const lot = await Lot.create({
             auctionId,
             lotNumber,
-            title,
+            title: title.trim(),
             description,
             brand,
             model,
-            startingPrice,
-            currentBid,
+            startingPrice: Number(startingPrice),
+            currentBid: Number(currentBid),
             images: uploadedImages,
         })
         return res.status(200).json({
@@ -93,23 +107,43 @@ export const createLot = async (req, res) => {
 
 export const updateLot = async (req, res) => {
     const id = req.params.id;
+    let uploadedImages = [];
+
     try {
+        if (req.files?.length) {
+            const results = await Promise.allSettled(
+                req.files.map(file =>
+                    uploadToCloudinary(file.buffer, "auction-lots")
+                )
+            );
+            uploadedImages = results.filter(result => result.status === 'fulfilled').map(result => result.value);
+            const failedUpload = results.find(result => result.status === "rejected")
+            if (failedUpload) {
+                await Promise.allSettled(
+                    uploadedImages.map(image => deleteFromCloudinary(image.public_id))
+                )
+                uploadedImages = [];
+                throw failedUpload.reason;
+            }
+        }
         const lotExists = await Lot.findByIdAndUpdate(
             id,
-            { ...req.body },
+            { ...req.body, images: uploadedImages },
             { new: true, runValidators: true }
         );
+
         if (!lotExists) {
             return res.status(409).json({
                 success: false,
                 message: "Lot does not exists."
             })
         }
+
         return res.status(200).json({
             success: true,
-            message: "Lot updated successfully."
+            message: "Lot updated successfully.",
+            lot: lotExists,
         })
-
     } catch (e) {
         console.log(e);
         return res.status(500).json({

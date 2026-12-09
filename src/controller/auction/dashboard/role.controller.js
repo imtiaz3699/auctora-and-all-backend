@@ -6,6 +6,12 @@ import mongoose from "mongoose";
 
 
 export const createRole = async (req, res) => {
+    if (!req.body) {
+        return res.status(400).json({
+            success: false,
+            messsage: "Request body is requird."
+        })
+    }
     try {
         const { name, appName, permissions: selectedPermissions } = req.body;
         const errors = {};
@@ -23,9 +29,7 @@ export const createRole = async (req, res) => {
                 errors,
             })
         }
-
         const appPermissions = dashboardPermissions[appName];
-
         if (!appPermissions) {
             return res.status(400).json({
                 success: false,
@@ -33,8 +37,8 @@ export const createRole = async (req, res) => {
             })
         }
         const allowedPermissions = Object.values(appPermissions)
-            .flatMap(group => group.permissions.map(p => p.value));
-
+            .flatMap(group => group?.permissions?.map(p => p.value));
+        console.log(allowedPermissions,'fasdlfjsda')
         const invalidPermissions = selectedPermissions.filter(permission => !allowedPermissions.includes(permission))
 
         if (invalidPermissions.length) {

@@ -64,6 +64,15 @@ const auctionDashboardPermissions = {
                 value: "lots.delete"
             }
         ]
+    },
+    all: {
+        label: "All Permissions",
+        permissions: [
+            {
+                label: "All Permissions",
+                value: "all"
+            }
+        ]
     }
 };
 
