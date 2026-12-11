@@ -1,0 +1,10 @@
+POST http://localHost:5000/api/v1/bid-management/add-bid
+Content-Type: application/json
+
+{
+    "userId": "falksj", 
+    "bidAmount" : "fasd", 
+    "maxBid" : "flaksdj", 
+    "auctionId" : "fasdf", 
+    "lotId" : "fasdf"
+}

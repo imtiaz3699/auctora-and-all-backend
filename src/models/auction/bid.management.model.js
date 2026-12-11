@@ -5,10 +5,6 @@ const bidSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
     },
-    currentBid: {
-        type: Number,
-        required: true,
-    },
     bidAmount: {
         type: Number,
         required: true,
@@ -23,7 +19,7 @@ const bidSchema = new mongoose.Schema({
         required: true
     },
     lotId: {
-        type: mongoose.Schema.Types,
+        type: mongoose.Schema.Types.ObjectId,
         ref: "Lot",
         required: true,
     },

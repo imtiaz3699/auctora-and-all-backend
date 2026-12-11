@@ -43,6 +43,10 @@ const lotSchema = new mongoose.Schema({
         type: Number,
         default: 0,
     },
+    minimumBidIncrement: {
+        type: Number,
+        default: 0
+    },
 
     images: [
         {

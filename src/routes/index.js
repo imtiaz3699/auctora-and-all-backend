@@ -8,7 +8,7 @@ import lotsRoutes from "./lots.routes.js";
 import uploadRoutes from "./upload.routes.js";
 import roleRoutes from "./role.routes.js";
 import auctionLotCategories from "./auctionLotCategories.routes.js";
-
+import bidRoutes from './auction/bid.routes.js'
 const router = Router();
 
 // All application routes
@@ -21,4 +21,7 @@ router.use("/api/v1/uploads", uploadRoutes);
 router.use("/api/v1/role", roleRoutes);
 router.use("/api/v1/lot-categories", auctionLotCategories)
 
+
+//bid management
+router.use("/api/v1/bid-management",bidRoutes)
 export default router;
