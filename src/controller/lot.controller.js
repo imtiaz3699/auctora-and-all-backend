@@ -11,10 +11,12 @@ export const createLot = async (req, res) => {
         })
     }
     try {
-        const { auctionId, lotNumber, title, description, brand, model, startingPrice, currentBid } = req.body;
+        const { auctionId, lotNumber, title, description, brand, model, startingPrice, currentBid, minimumBidIncrement } = req.body;
         const error = {};
         if (!lotNumber) error.lotNumber = "Lot number is required."
-
+        if (!minimumBidIncrement || isNaN(Number(minimumBidIncrement)) || Number(minimumBidIncrement) < 0) {
+            error.minimumBidIncrement = "Minimum bid increment is required and must be a non-negative number."
+        }
         if (!title) error.title = "Title is required."
         if (!description) error.description = "Descriptiono is required"
         if (!brand) error.brand = "Brand is required."
@@ -86,6 +88,7 @@ export const createLot = async (req, res) => {
             startingPrice: Number(startingPrice),
             currentBid: Number(currentBid),
             images: uploadedImages,
+            minimumBidIncrement: Number(minimumBidIncrement)
         })
         return res.status(200).json({
             success: true,

@@ -10,12 +10,19 @@ export const signup = async (req, res) => {
     }
     try {
         const { fullName, email, password, appName } = req.body;
+        if (appName !== "auctora") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid application name."
+            })
+        }
         if (!fullName) {
             return res.status(400).json({
                 success: false,
                 message: "Full name, email,appName and password are required."
             })
         }
+
         const existingUserApp = await UserApp.findOne({
             email,
             appName,
@@ -60,7 +67,12 @@ export const signup = async (req, res) => {
 export const login = async (req, res) => {
     try {
         const { email, password, appName } = req.body;
-
+        if (appName !== "auctora") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid application name."
+            })
+        }
         if (!email || !password || !appName) {
             return res.status(400).json({
                 success: false,

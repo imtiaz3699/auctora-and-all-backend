@@ -1,5 +1,26 @@
 
 const auctionDashboardPermissions = {
+    bids: {
+        label: "Bid Management",
+        permissions: [
+            {
+                label: "Create Bid",
+                value: "bids.create"
+            },
+            {
+                label: "Read Bid",
+                value: "bids.read"
+            },
+            {
+                label: "Update Bid",
+                value: "bids.update"
+            },
+            {
+                label: "Delete Bid",
+                value: "bids.delete"
+            }
+        ]
+    },
     users: {
         label: "User Management",
         permissions: [
