@@ -7,18 +7,19 @@ const router = Router();
 
 router.post("/create-user",
     dashboardAuthenticate,
-    authorizePermissions('users.create'),
+    // authorizePermissions('users.create'),
     createDashboardUser)
 router.put("/update-user/:id",
     dashboardAuthenticate,
-    authorizePermissions('users.update'),
+    // authorizePermissions('users.update'),
     updateUser)
 router.get("/get-all-users",
     dashboardAuthenticate,
-    authorizePermissions('users.read'),
+    // authorizePermissions('users.read'),
     getAllUsers)
 router.delete("/delete-user/:id",
     dashboardAuthenticate,
-    authorizePermissions('users.delete'), deleteUser)
+    // authorizePermissions('users.delete'), 
+    deleteUser)
 
 export default router;

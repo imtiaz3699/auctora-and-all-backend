@@ -71,6 +71,10 @@ const userSchema = new mongoose.Schema({
     isSuperAdmin: {
         type: Boolean,
         default: false,
+    },
+    status: {
+        type: Boolean,
+        default: false,
     }
 
 }, { timestamps: true })

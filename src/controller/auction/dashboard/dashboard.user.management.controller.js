@@ -196,16 +196,32 @@ export const getAllUsers = async (req, res) => {
                     }
                 },
                 {
+                    $lookup: {
+                        from: "roles",
+                        localField: "userApps.roleId",
+                        foreignField: "_id",
+                        as: "roles"
+                    }
+                },
+                {
+                    $unwind: {
+                        path: "$roles",
+                        preserveNullAndEmptyArrays: true
+                    }
+                },
+                {
                     $project: {
                         fullName: 1,
                         email: 1,
                         appName: 1,
-                        createdAT: 1,
-                        "userApps.email": 1,
-                        "userApps.appName": 1,
-                        "userApps.roleId": 1
+                        createdAt: 1,
+                        status:1,
+                        roles: 1,
                     }
-                }
+                },
+                // {
+                //     $unwind: "$userApps"
+                // }
             ]),
             User.countDocuments({
                 appName: {
