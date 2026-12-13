@@ -8,7 +8,7 @@ const upload = multer({
     },
     fileFilter: (req, file, cb) => {
         if (!file.mimetype.startsWith("image/")) {
-            return cd(new Error("Only image files are allowed."))
+            return cb(new Error("Only image files are allowed."))
         }
         cb(null, true);
     }

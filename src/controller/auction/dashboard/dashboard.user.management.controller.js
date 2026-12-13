@@ -137,9 +137,18 @@ export const updateUser = async (req, res) => {
 
             if (email) {
                 await UserApp.findOneAndUpdate(
-                    { $set: { roleId } },
-                    { session, runValidators: true }
-                )
+                    {
+                        email: user.email,
+                        appName: "auctionDashboard"
+                    },
+                    {
+                        $set: { email }
+                    },
+                    {
+                        session,
+                        runValidators: true
+                    }
+                );
             }
         });
 
@@ -163,7 +172,7 @@ export const updateUser = async (req, res) => {
 
 
 export const getAllUsers = async (req, res) => {
-    const { email, fullName } = req.query;
+    const { email, name, status } = req.query;
     const page = parseInt(req.query.page || 1);
     const limit = parseInt(req.query.limit || 10);
 
@@ -175,8 +184,24 @@ export const getAllUsers = async (req, res) => {
                     $match: {
                         appName: {
                             $in: ["auction", "auctionDashboard"]
-                        }
-                    }
+                        },
+                        ...(name && {
+                            fullName: {
+                                $regex: name,
+                                $options: "i"
+                            }
+                        }),
+                        ...(email && {
+                            email: {
+                                $regex: email,
+                                $options: "i"
+                            }
+                        }),
+                        ...(status !== undefined && status !== null && {
+                            status: status === "true"
+                        })
+                    },
+
                 },
                 {
                     $sort: { createdAt: -1 }
@@ -215,7 +240,7 @@ export const getAllUsers = async (req, res) => {
                         email: 1,
                         appName: 1,
                         createdAt: 1,
-                        status:1,
+                        status: 1,
                         roles: 1,
                     }
                 },

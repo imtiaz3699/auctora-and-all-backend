@@ -10,6 +10,7 @@ export const createAuction = async (req, res) => {
             message: "Request body is undefined"
         })
     }
+    console.log(req.body)
     try {
         const { title, description, auctionNumber, startDate, endDate, createdBy, categoryId } = req.body;
         const error = {};
@@ -53,7 +54,7 @@ export const createAuction = async (req, res) => {
         if (req.file) {
             const bucket = getBucket();
             const uploadStream = bucket.openUploadStream(
-                req.file.originalName,
+                req.file.originalname,
                 {
                     contentType: req.file.mimeType
                 }
@@ -92,31 +93,153 @@ export const createAuction = async (req, res) => {
 
 
 export const updateAuction = async (req, res) => {
-    const id = req.params.id
+    const { id } = req.params;
+
+    let newThumbnailId = null;
+    console.log(req.body,'lfajshdfljkashdflkjads')
     try {
-        const updatedAuction = await Auction.findByIdAndUpdate(
-            id,
-            { ...req.body },
-            { new: true, runValidators: true }
-        );
-        if (!updatedAuction) {
+        const existingAuction = await Auction.findById(id);
+
+        if (!existingAuction) {
+            return res.status(404).json({
+                success: false,
+                message: "Auction does not exist."
+            });
+        }
+
+        // Merge existing values with incoming values
+        const title = req.body.title ?? existingAuction.title;
+        const description = req.body.description ?? existingAuction.description;
+        const auctionNumber = req.body.auctionNumber ?? existingAuction.auctionNumber;
+        const startDate = req.body.startDate ?? existingAuction.startDate;
+        const endDate = req.body.endDate ?? existingAuction.endDate;
+        const categoryId = req.body.categoryId ?? existingAuction.categoryId;
+
+        // Validation
+        const error = {};
+
+        if (!title) {
+            error.title = "Title is required.";
+        }
+
+        if (!description) {
+            error.description = "Description is required.";
+        }
+
+        if (!auctionNumber) {
+            error.auctionNumber = "Auction number is required.";
+        }
+
+        if (!startDate || isNaN(Date.parse(startDate))) {
+            error.startDate = "Start date is required.";
+        }
+
+        if (!endDate || isNaN(Date.parse(endDate))) {
+            error.endDate = "End date is required.";
+        }
+
+        if (
+            startDate &&
+            endDate &&
+            new Date(endDate) <= new Date(startDate)
+        ) {
+            error.endDate = "End date must be after start date.";
+        }
+
+        if (Object.keys(error).length > 0) {
+            return res.status(400).json({
+                success: false,
+                error
+            });
+        }
+
+        // Check duplicate title or auction number
+        const auctionExists = await Auction.findOne({
+            _id: { $ne: id },
+            $or: [
+                { title },
+                { auctionNumber }
+            ]
+        });
+
+        if (auctionExists) {
             return res.status(409).json({
                 success: false,
-                message: "Auction does not exists."
-            })
+                message: "Auction title or number already exists."
+            });
         }
+
+        // Upload new thumbnail if provided
+        if (req.file) {
+            const bucket = getBucket();
+
+            const uploadStream = bucket.openUploadStream(
+                req.file.originalname,
+                {
+                    contentType: req.file.mimetype
+                }
+            );
+
+            await new Promise((resolve, reject) => {
+                const readable = Readable.from(req.file.buffer);
+
+                readable.on("error", reject);
+                uploadStream.on("error", reject);
+                uploadStream.on("finish", resolve);
+
+                readable.pipe(uploadStream);
+            });
+
+            newThumbnailId = uploadStream.id;
+        }
+
+        // Update auction
+        const updatedAuction = await Auction.findByIdAndUpdate(
+            id,
+            {
+                $set: {
+                    title,
+                    description,
+                    auctionNumber,
+                    startDate,
+                    endDate,
+                    categoryId,
+                    ...(newThumbnailId && {
+                        thumbnail: newThumbnailId
+                    })
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        // Delete previous thumbnail after successful update
+        if (newThumbnailId && existingAuction.thumbnail) {
+            try {
+                const bucket = getBucket();
+                await bucket.delete(existingAuction.thumbnail);
+            } catch (error) {
+                console.log("Old thumbnail deletion failed:", error);
+            }
+        }
+
         return res.status(200).json({
             success: true,
-            message: 'Auction updated successfully.'
-        })
+            message: "Auction updated successfully.",
+            auction: updatedAuction
+        });
+
     } catch (e) {
+        console.log(e);
+
         return res.status(500).json({
             success: false,
             message: "Server error."
-        })
+        });
     }
-
-}
+};
 
 
 export const getAllAuctions = async (req, res) => {
@@ -126,7 +249,7 @@ export const getAllAuctions = async (req, res) => {
     const skip = (page - 1) * limit;
 
     try {
-        const allAuctions = await Auction.find()
+        const allAuctions = await Auction.find().populate('createdBy categoryId')
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
