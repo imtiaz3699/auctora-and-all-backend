@@ -47,12 +47,12 @@ export const createAuctionLotCategory = async (req, res) => {
 
 export const getAuctionLotCategories = async (req, res) => {
     try {
-        const { page = 1, limit = 10, q = "" } = req.query;
+        const { page = 1, limit = 10, name = "" } = req.query;
 
         const filter = {};
 
-        if (q.trim()) {
-            filter.name = { $regex: q.trim(), $options: "i" };
+        if (name.trim()) {
+            filter.name = { $regex: name.trim(), $options: "i" };
         }
 
         const skip = (Number(page) - 1) * Number(limit);

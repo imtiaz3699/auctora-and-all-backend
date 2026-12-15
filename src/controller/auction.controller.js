@@ -10,7 +10,6 @@ export const createAuction = async (req, res) => {
             message: "Request body is undefined"
         })
     }
-    console.log(req.body)
     try {
         const { title, description, auctionNumber, startDate, endDate, createdBy, categoryId } = req.body;
         const error = {};
@@ -96,9 +95,8 @@ export const updateAuction = async (req, res) => {
     const { id } = req.params;
 
     let newThumbnailId = null;
-    console.log(req.body,'lfajshdfljkashdflkjads')
     try {
-        const existingAuction = await Auction.findById(id);
+        const existingAuction = await Auction.findByIdAndUpdate(id);
 
         if (!existingAuction) {
             return res.status(404).json({
@@ -108,12 +106,12 @@ export const updateAuction = async (req, res) => {
         }
 
         // Merge existing values with incoming values
-        const title = req.body.title ?? existingAuction.title;
-        const description = req.body.description ?? existingAuction.description;
-        const auctionNumber = req.body.auctionNumber ?? existingAuction.auctionNumber;
-        const startDate = req.body.startDate ?? existingAuction.startDate;
-        const endDate = req.body.endDate ?? existingAuction.endDate;
-        const categoryId = req.body.categoryId ?? existingAuction.categoryId;
+        const title = req?.body?.title ?? existingAuction?.title;
+        const description = req?.body?.description ?? existingAuction?.description;
+        const auctionNumber = req?.body?.auctionNumber ?? existingAuction?.auctionNumber;
+        const startDate = req?.body?.startDate ?? existingAuction?.startDate;
+        const endDate = req?.body?.endDate ?? existingAuction?.endDate;
+        const categoryId = req?.body?.categoryId ?? existingAuction?.categoryId;
 
         // Validation
         const error = {};
@@ -154,21 +152,7 @@ export const updateAuction = async (req, res) => {
         }
 
         // Check duplicate title or auction number
-        const auctionExists = await Auction.findOne({
-            _id: { $ne: id },
-            $or: [
-                { title },
-                { auctionNumber }
-            ]
-        });
-
-        if (auctionExists) {
-            return res.status(409).json({
-                success: false,
-                message: "Auction title or number already exists."
-            });
-        }
-
+        console.log(req.file)
         // Upload new thumbnail if provided
         if (req.file) {
             const bucket = getBucket();
@@ -234,9 +218,9 @@ export const updateAuction = async (req, res) => {
     } catch (e) {
         console.log(e);
 
-        return res.status(500).json({
+        return res.status(e.statusCode || 500).json({
             success: false,
-            message: "Server error."
+            message: e.message || "Server error."
         });
     }
 };
@@ -247,16 +231,38 @@ export const getAllAuctions = async (req, res) => {
     const limit = parseInt(req.query.limit) || 10;
 
     const skip = (page - 1) * limit;
-
+    const { title, auctionNumber, date, status } = req.query;
+    let filters = {}
+    if (title) {
+        filters.title = { $regex: title, $options: "i" };
+    }
+    if (auctionNumber) {
+        filters.auctionNumber = { $regex: auctionNumber, $options: "i" }
+    }
+    if (status) {
+        filters.status = status
+    }
+    console.log(filters)
     try {
-        const allAuctions = await Auction.find().populate('createdBy categoryId')
+        const allAuctions = await Auction.find(filters)
+            .select("title description auctionNumber thumbnail categoryId startDate endDate status currency createdBy createdAt")
+            .populate("createdBy", "fullName email")
+            .populate("categoryId", "name")
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
-        const totalAuctions = await Auction.countDocuments();
+            .lean();
+        const auctionsWithThumbnail = allAuctions.map(auction => ({
+            ...auction,
+            thumbnailUrl: auction.thumbnail
+                ? `${process.env.BACKEND_URL}/api/v1/auction/thumbnail/${auction.thumbnail}`
+                : null
+        }));
+
+        const totalAuctions = await Auction.countDocuments(filters);
         return res.status(200).json({
             success: true,
-            data: allAuctions,
+            data: auctionsWithThumbnail,
             pagination: {
                 totalAuctions,
                 currentPage: page,
@@ -301,7 +307,7 @@ export const deleteAuction = async (req, res) => {
             })
         }
         return res.status(200).json({
-            success: false,
+            success: true,
             message: "Auction has been deleted successfully"
         })
     } catch (e) {
@@ -354,3 +360,56 @@ export const getAuctionThumbnail = async (req, res) => {
         })
     }
 }
+export const updateAuctionStatus = async (req, res) => {
+    const id = req.params.id;
+    const { status } = req.body;
+
+    try {
+        const allowedStatuses = [
+            "DRAFT",
+            "UPCOMING",
+            "LIVE",
+            "COMPLETED",
+            "CANCELLED"
+        ];
+
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid auction status."
+            });
+        }
+
+        const auction = await Auction.findByIdAndUpdate(
+            id,
+            {
+                $set: { status }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!auction) {
+            return res.status(404).json({
+                success: false,
+                message: "Auction does not exist."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Status updated successfully.",
+            data: auction
+        });
+
+    } catch (e) {
+        console.log(e);
+
+        return res.status(e.statusCode || 500).json({
+            success: false,
+            message: e?.message || "Server error."
+        });
+    }
+};

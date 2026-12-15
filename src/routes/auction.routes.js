@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createAuction, deleteAuction, getAllAuctions, getAuctionThumbnail, getSingleAuction, updateAuction } from '../controller/auction.controller.js';
+import {updateAuctionStatus, createAuction, deleteAuction, getAllAuctions, getAuctionThumbnail, getSingleAuction, updateAuction } from '../controller/auction.controller.js';
 import { authenticate } from '../middleware/auth.js';
 import upload from '../config/multer.js';
 import { dashboardAuthenticate } from '../middleware/dashboard.authenticate.js';
@@ -16,6 +16,7 @@ router.post("/create-auction",
 router.put("/update-auction/:id",
     dashboardAuthenticate,
     authorizePermissions("auctions.update"),
+    upload.single("thumbnail"),
     updateAuction);
 router.get("/get-all-auction",
     dashboardAuthenticate,
@@ -29,8 +30,13 @@ router.delete("/delete-auction/:id",
     dashboardAuthenticate,
     authorizePermissions("auctions.delete"),
     deleteAuction);
-router.get("/thumbnail/:thumbnailId",
+router.put("/update-auction-status/:id",
     dashboardAuthenticate,
-    authorizePermissions("auctions.read"),
+    authorizePermissions("auctions.update"),
+    updateAuctionStatus);
+
+router.get("/thumbnail/:thumbnailId",
+    // dashboardAuthenticate,
+    // authorizePermissions("auctions.read"),
     getAuctionThumbnail)
 export default router;

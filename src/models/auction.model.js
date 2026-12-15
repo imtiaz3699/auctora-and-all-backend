@@ -13,7 +13,7 @@ const auctionSchema = new mongoose.Schema({
     description: {
         type: String,
         required: true,
-        trime: true,
+        trim: true,
     },
     auctionNumber: {
         type: String,
@@ -49,6 +49,6 @@ const auctionSchema = new mongoose.Schema({
         required: true
     }
 
-}, { timeStamps: true })
+}, { timestamps: true })
 
 export const Auction = mongoose.model("Auction", auctionSchema)
