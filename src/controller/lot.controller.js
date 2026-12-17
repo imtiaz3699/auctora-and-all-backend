@@ -11,7 +11,7 @@ export const createLot = async (req, res) => {
         })
     }
     try {
-        const { auctionId, lotNumber, title, description, brand, model, startingPrice, currentBid, minimumBidIncrement } = req.body;
+        const { lotNumber, title, description, brand, model, startingPrice, currentBid, minimumBidIncrement } = req.body;
         const error = {};
         if (!lotNumber) error.lotNumber = "Lot number is required."
         if (!minimumBidIncrement || isNaN(Number(minimumBidIncrement)) || Number(minimumBidIncrement) < 0) {
@@ -32,23 +32,6 @@ export const createLot = async (req, res) => {
                 error: error
             })
         }
-        if (!mongoose.Types.ObjectId.isValid(auctionId)) {
-            return res.status(400), json({
-                success: false,
-                message: "Invalid auction ID."
-            })
-        }
-        if (auctionId) {
-            const auctionExists = await Auction.findById(auctionId);
-            if (!auctionExists) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Auction does not exists."
-                })
-            }
-        }
-
-
         const lotExists = await Lot.findOne({
             $or: [
                 { lotNumber },
@@ -79,7 +62,7 @@ export const createLot = async (req, res) => {
             }
         }
         const lot = await Lot.create({
-            auctionId,
+            // auctionId,
             lotNumber,
             title: title.trim(),
             description,
@@ -160,12 +143,21 @@ export const getAllLots = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
+    const filters = {};
+    const { title, lotNumber } = req.query;
+
+    if (title) {
+        filters.title = { $regex: title, $options: "i" };
+    }
+    if (lotNumber) {
+        filters.lotNumber = { $regex: lotNumber, $options: "i" }
+    }
     try {
-        const allLots = await Lot.find()
+        const allLots = await Lot.find(filters)
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
-        const totalLots = await Lot.countDocuments();
+        const totalLots = await Lot.countDocuments(filters);
         return res.status(200).json({
             success: false,
             message: "Lot fetched successfully.",

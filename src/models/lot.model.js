@@ -1,10 +1,10 @@
 import mongoose from 'mongoose'
 const lotSchema = new mongoose.Schema({
-    auctionId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Auction",
-        default: null,
-    },
+    // auctionId: {
+    //     type: mongoose.Schema.Types.ObjectId,
+    //     ref: "Auction",
+    //     default: null,
+    // },
 
     lotNumber: {
         type: String,
