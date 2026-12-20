@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createLot, updateLot, getAllLots, getSingleLot, getLotsByAuctionId, deleteLot } from '../controller/lot.controller.js'
+import {toggleFeaturedLot, createLot, updateLot, getAllLots, getSingleLot, getLotsByAuctionId, deleteLot } from '../controller/lot.controller.js'
 import { authenticate } from '../middleware/auth.js';
 import upload from "../middleware/upload.middleware.js";
 import { dashboardAuthenticate } from '../middleware/dashboard.authenticate.js';
@@ -30,4 +30,6 @@ router.delete("/delete-lot/:id",
     dashboardAuthenticate,
     authorizePermissions("lots.delete"),
     deleteLot);
+
+router.post("/")
 export default router;

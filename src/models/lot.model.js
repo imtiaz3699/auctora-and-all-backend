@@ -46,7 +46,7 @@ const lotSchema = new mongoose.Schema({
     minimumBidIncrement: {
         type: Number,
         default: 0,
-        required:true
+        required: true
     },
 
     images: [
@@ -67,7 +67,14 @@ const lotSchema = new mongoose.Schema({
         enum: ["DRAFT", "LIVE", "SOLD", "UNSOLD", "WITHDRAWN"],
         default: "DRAFT",
     },
-
+    featured: {
+        type: Boolean,
+        default: false,
+    },
+    featuredAt: {
+        type: Date,
+        default: null,
+    }
 }, { timestamps: true });
 
 export const Lot = mongoose.model("Lot", lotSchema);

@@ -467,19 +467,28 @@ export const toggleFeaturedAuction = async (req, res) => {
 export const getFeaturedAuctions = async (req, res) => {
     try {
         const getAuctions = await Auction.find({ featuredAuctions: true })
+            .sort({ featuredAt: -1, _id: -1 })
+            .lean();
+
+        const auctionsWithThumbnail = getAuctions.map(auction => ({
+            ...auction,
+            thumbnailUrl: auction.thumbnail
+                ? `${process.env.BACKEND_URL}/api/v1/auction/thumbnail/${auction.thumbnail}`
+                : null
+        }));
+
         return res.status(200).json({
             success: true,
             message: "Auctions fetched successfully.",
-            data: getAuctions
-        })
+            data: auctionsWithThumbnail
+        });
     } catch (e) {
         return res.status(e.statusCode || 500).json({
             success: false,
             message: e.message || "Server error"
-        })
+        });
     }
-}
-
+};
 
 export const getAllAuctionsPublic = async (req, res) => {
     try {

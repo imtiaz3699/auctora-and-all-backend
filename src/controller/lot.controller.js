@@ -252,9 +252,10 @@ export const deleteLot = async (req, res) => {
 //public routes 
 
 export const getAllLotsPublic = async (req, res) => {
-    const { title, lotNumber, auction, startingPrice, currentBid } = req.query;
-    const page = parseInt(page || 1);
-    const limit = parseInt(limit || 10);
+    const { title, lotNumber, auction } = req.query;
+    const page = parseInt(req.query.page || 1);
+    const limit = parseInt(req.query.limit || 10);
+    const skip = parseInt(page - 1) * limit;
     const filters = {};
     if (title) {
         filters.title = { $regex: title, $options: "i" }
@@ -263,22 +264,72 @@ export const getAllLotsPublic = async (req, res) => {
         filters.lotNumber = { $regex: lotNumber, $options: "i" }
     }
     if (auction) {
-        filters.auction = { $regex: auction, ${ options: "i" }
+        filters.auction = { $regex: auction, $options: "i" }
+    }
+
+    try {
+        const getAllLots = await Lot.find(filters)
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean();
+        const total = await Lot.countDocuments(filters)
+        return res.status(200).json({
+            success: true,
+            message: "Lots fetched successfully",
+            data: getAllLots,
+            pagination: {
+                total: total,
+                currentPage: page,
+                totalPages: Math.ceil(total / limit),
+                limit,
+            }
+        })
+    } catch (e) {
+        console.log(e);
+        return res.status(e.statusCode || 500).json({
+            success: false,
+            message: ""
+        })
     }
 }
-try {
-    const getAllLots = await Lot.find();
+export const toggleFeaturedLot = async (req, res) => {
+    const id = req.params.id;
+    try {
+        const lot = await Lot.findById(id);
+        if (!lot) {
+            return res.status(400).json({
+                success: false,
+                message: "Lot does not exists."
+            })
+        }
+        if (lot.featured) {
+            lot.featured = false,
+                lot.featuredAt = null,
+                await lot.save();
+            return res.status(200).json({
+                success: true,
+                message: "Lot removed from featured lots successfully."
+            })
+        }
+        const featuredLots = await Lot.find({ featured: true }).sort({ featuredAt: 1 });
+        if (featuredLots?.length >= 10) {
+            const oldestLot = featuredLots[0];
+            oldestLot.featured = false,
+                oldestLot.featuredAt = null,
+                await oldestLot.save();
+            return res.status(200).json({
+                success: false,
+                message: "Lot featured successfully.",
+                data: oldestLot
+            })
+        }
+    } catch (e) {
+        console.log(e);
+        return res.status(e.statusCode || 500).json({
+            success: false,
+            message: e.message || "Server error."
+        })
+    }
+}
 
-    return res.status(200).json({
-        success: true,
-        message: "Lots fetched successfully",
-        data: getAllLots
-    })
-} catch (e) {
-    console.log(e);
-    return res.status(e.statusCode || 500).json({
-        success: false,
-        message: ""
-    })
-}
-}

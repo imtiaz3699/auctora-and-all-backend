@@ -85,6 +85,36 @@ export const getAuctionLotCategories = async (req, res) => {
     }
 };
 
+export const getAllCategories = async (req, res) => {
+    try {
+        const { page = 1, limit = 10 } = req.query;
+        const skip = (Number(page) - 1) * Number(limit);
+        const [categories, total] = await Promise.all([
+            AuctionLotCategories.find()
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(Number(limit)),
+            AuctionLotCategories.countDocuments()
+        ])
+        return res.status(200).json({
+            success: true,
+            data: categories,
+            pagination: {
+                total,
+                page: Number(page),
+                limit: Number(limit),
+                totalPages: Math.ceil(total / Number(limit))
+            }
+        })
+    } catch (e) {
+        console.log(e);
+        return res.status(e.statusCode || 500).json({
+            success: false,
+            message: e.message || "Server error."
+        })
+    }
+}
+
 
 
 export const getAuctionLotCategoryById = async (req, res) => {
