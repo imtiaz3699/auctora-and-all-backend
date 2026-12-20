@@ -11,7 +11,7 @@ export const createLot = async (req, res) => {
         })
     }
     try {
-        const { lotNumber, title, description, brand, model, startingPrice, currentBid, minimumBidIncrement } = req.body;
+        const { title, description, lotNumber, brand, model, startingPrice, minimumBidIncrement } = req.body;
         const error = {};
         if (!lotNumber) error.lotNumber = "Lot number is required."
         if (!minimumBidIncrement || isNaN(Number(minimumBidIncrement)) || Number(minimumBidIncrement) < 0) {
@@ -69,7 +69,6 @@ export const createLot = async (req, res) => {
             brand,
             model,
             startingPrice: Number(startingPrice),
-            currentBid: Number(currentBid),
             images: uploadedImages,
             minimumBidIncrement: Number(minimumBidIncrement)
         })
@@ -248,4 +247,38 @@ export const deleteLot = async (req, res) => {
             message: "Server error."
         })
     }
+}
+
+//public routes 
+
+export const getAllLotsPublic = async (req, res) => {
+    const { title, lotNumber, auction, startingPrice, currentBid } = req.query;
+    const page = parseInt(page || 1);
+    const limit = parseInt(limit || 10);
+    const filters = {};
+    if (title) {
+        filters.title = { $regex: title, $options: "i" }
+    }
+    if (lotNumber) {
+        filters.lotNumber = { $regex: lotNumber, $options: "i" }
+    }
+    if (auction) {
+        filters.auction = { $regex: auction, ${ options: "i" }
+    }
+}
+try {
+    const getAllLots = await Lot.find();
+
+    return res.status(200).json({
+        success: true,
+        message: "Lots fetched successfully",
+        data: getAllLots
+    })
+} catch (e) {
+    console.log(e);
+    return res.status(e.statusCode || 500).json({
+        success: false,
+        message: ""
+    })
+}
 }

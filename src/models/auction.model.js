@@ -23,7 +23,6 @@ const auctionSchema = new mongoose.Schema({
     categoryId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "AuctionLotCategories",
-        required: true,
         default: null,
     },
     startDate: {
@@ -36,7 +35,7 @@ const auctionSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ["DRAFT", "UPCOMING", "LIVE", "COMPLETED", "CANCELLED"],
+        enum: ["DRAFT","CURRENT", "UPCOMING", "LIVE", "COMPLETED", "CANCELLED"],
         default: "DRAFT"
     },
     currency: {
@@ -47,6 +46,14 @@ const auctionSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
         required: true
+    },
+    featuredAuctions: {
+        type: Boolean,
+        default: false,
+    },
+    featuredAt:{
+        type:Date,
+        default:null,
     }
 
 }, { timestamps: true })

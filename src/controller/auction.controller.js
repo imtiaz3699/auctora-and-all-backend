@@ -413,3 +413,97 @@ export const updateAuctionStatus = async (req, res) => {
         });
     }
 };
+
+
+//front-end side auction api's
+export const toggleFeaturedAuction = async (req, res) => {
+    const auctionId = req.params.id;
+    const auctionTime = req.params.time;
+    try {
+        const isAuctionExists = await Auction.findById(auctionId);
+        if (!isAuctionExists) {
+            return res.status(400).json({
+                success: false,
+                message: "Auction does not exists."
+            }
+            )
+        }
+        if (isAuctionExists.featuredAuctions) {
+            isAuctionExists.featuredAuctions = false;
+            isAuctionExists.featuredAt = null;
+            await isAuctionExists.save();
+            return res.status(200).json({
+                success: false,
+                message: "Auction has been added to featured auction."
+            })
+        }
+        const featuredAuctions = await Auction.find({ featuredAuctions: true }).sort({ featuredAt: 1 });
+
+        if (featuredAuctions?.length >= 5) {
+            const oldestAuction = featuredAuctions[0];
+
+            oldestAuction.featuredAuctions = false;
+            oldestAuction.featuredAt = null;
+            await oldestAuction.save();
+        }
+        isAuctionExists.featuredAuctions = true;
+        isAuctionExists.featuredAt = auctionTime;
+        await isAuctionExists.save();
+        return res.status(200).json({
+            success: false,
+            message: "Auction featured successfully.",
+            data: isAuctionExists
+        })
+    } catch (e) {
+        console.log(e);
+        return res.status(e.statusCode || 500).json({
+            success: false,
+            message: e.message || "server error.",
+        })
+    }
+}
+
+//public
+export const getFeaturedAuctions = async (req, res) => {
+    try {
+        const getAuctions = await Auction.find({ featuredAuctions: true })
+        return res.status(200).json({
+            success: true,
+            message: "Auctions fetched successfully.",
+            data: getAuctions
+        })
+    } catch (e) {
+        return res.status(e.statusCode || 500).json({
+            success: false,
+            message: e.message || "Server error"
+        })
+    }
+}
+
+
+export const getAllAuctionsPublic = async (req, res) => {
+    try {
+        const auctions = await Auction.find({
+            status: {
+                $in: ["CURRENT", "UPCOMING", "COMPLETED"]
+            }
+        })
+        let data = {};
+        const current = auctions.filter((auc) => auc.status === "CURRENT")
+        const upcomming = auctions.filter((auc) => auc.status === "UPCOMING")
+        const completed = auctions.filter((auc) => auc.status === "COMPLETED")
+
+        return res.status(200).json({
+            success: true,
+            message: "Auction fetched successfully.",
+            current: current,
+            upcomming: upcomming,
+            completed,
+        })
+    } catch (e) {
+        return res.status(e.statusCode || 500).json({
+            success: false,
+            message: e.message || "Server error"
+        })
+    }
+}
