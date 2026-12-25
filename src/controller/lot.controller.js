@@ -1,6 +1,5 @@
 import { Lot } from "../models/lot.model.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../services/services.cloudinary.js";
-import { Auction } from '../models/auction.model.js'
 import mongoose from "mongoose";
 export const createLot = async (req, res) => {
     let uploadedImages = [];
@@ -249,6 +248,65 @@ export const deleteLot = async (req, res) => {
     }
 }
 
+export const toggleFeaturedLot = async (req, res) => {
+    const id = req.params.id;
+    const time = req.params.time;
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({
+            success: false,
+            message: "Please provide a valid lot ID."
+        });
+    }
+    try {
+        const lot = await Lot.findById(id);
+        if (!lot) {
+            return res.status(400).json({
+                success: false,
+                message: "Lot does not exists."
+            })
+        }
+        if (lot.featured === true) {
+            lot.featured = false,
+                lot.featuredAt = null,
+                await lot.save();
+            return res.status(200).json({
+                success: true,
+                message: "Lot removed from featured lots successfully."
+            })
+        }
+        const featuredLots = await Lot.find({ featured: true }).sort({ featuredAt: 1 });
+        if (featuredLots?.length >= 10) {
+            const oldestLot = featuredLots[0];
+            oldestLot.featured = false,
+                oldestLot.featuredAt = null,
+                await oldestLot.save();
+            return res.status(200).json({
+                success: true,
+                message: "Lot featured successfully.",
+                data: oldestLot
+            })
+        } else {
+            lot.featured = true;
+            lot.featuredAt = time;
+            await lot.save();
+            return res.status(200).json({
+                success: true,
+                message: "Lot featured successfully.",
+                data: lot,
+            })
+        }
+
+    } catch (e) {
+        console.log(e);
+        return res.status(e.statusCode || 500).json({
+            success: false,
+            message: e.message || "Server error."
+        })
+    }
+}
+
+
+
 //public routes 
 
 export const getAllLotsPublic = async (req, res) => {
@@ -293,43 +351,21 @@ export const getAllLotsPublic = async (req, res) => {
         })
     }
 }
-export const toggleFeaturedLot = async (req, res) => {
-    const id = req.params.id;
+
+
+export const getAllFeaturedLots = async (req, res) => {
     try {
-        const lot = await Lot.findById(id);
-        if (!lot) {
-            return res.status(400).json({
-                success: false,
-                message: "Lot does not exists."
-            })
-        }
-        if (lot.featured) {
-            lot.featured = false,
-                lot.featuredAt = null,
-                await lot.save();
-            return res.status(200).json({
-                success: true,
-                message: "Lot removed from featured lots successfully."
-            })
-        }
-        const featuredLots = await Lot.find({ featured: true }).sort({ featuredAt: 1 });
-        if (featuredLots?.length >= 10) {
-            const oldestLot = featuredLots[0];
-            oldestLot.featured = false,
-                oldestLot.featuredAt = null,
-                await oldestLot.save();
-            return res.status(200).json({
-                success: false,
-                message: "Lot featured successfully.",
-                data: oldestLot
-            })
-        }
+        const lots = await Lot.find({ featured: true });
+        return res.status(200).json({
+            success: true,
+            message: "Lots fetched successfully",
+            data: lots,
+        })
     } catch (e) {
         console.log(e);
-        return res.status(e.statusCode || 500).json({
+        return res.status(e.statusCode || 400).json({
             success: false,
-            message: e.message || "Server error."
+            message: "Lots fetched successfully."
         })
     }
 }
-
