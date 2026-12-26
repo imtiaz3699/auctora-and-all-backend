@@ -1,4 +1,6 @@
 import { Lot } from "../models/lot.model.js";
+import { Auction } from "../models/auction.model.js";
+
 import { uploadToCloudinary, deleteFromCloudinary } from "../services/services.cloudinary.js";
 import mongoose from "mongoose";
 export const createLot = async (req, res) => {
@@ -10,8 +12,12 @@ export const createLot = async (req, res) => {
         })
     }
     try {
-        const { title, description, lotNumber, brand, model, startingPrice, minimumBidIncrement } = req.body;
+        const { title, description, lotNumber, brand, model, startingPrice, minimumBidIncrement, categoryId } = req.body;
+
         const error = {};
+        if (!categoryId) {
+            error.categoryId = "Category is required."
+        }
         if (!lotNumber) error.lotNumber = "Lot number is required."
         if (!minimumBidIncrement || isNaN(Number(minimumBidIncrement)) || Number(minimumBidIncrement) < 0) {
             error.minimumBidIncrement = "Minimum bid increment is required and must be a non-negative number."
@@ -69,7 +75,8 @@ export const createLot = async (req, res) => {
             model,
             startingPrice: Number(startingPrice),
             images: uploadedImages,
-            minimumBidIncrement: Number(minimumBidIncrement)
+            minimumBidIncrement: Number(minimumBidIncrement),
+            categoryId,
         })
         return res.status(200).json({
             success: true,
@@ -151,10 +158,54 @@ export const getAllLots = async (req, res) => {
         filters.lotNumber = { $regex: lotNumber, $options: "i" }
     }
     try {
-        const allLots = await Lot.find(filters)
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
+        const allLots = await Lot.aggregate([
+            {
+                $match: filters
+            },
+            {
+                $lookup: {
+                    from: "auctions",
+                    let: { lotId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $in: [
+                                        "$$lotId",
+                                        { $ifNull: ["$lots", []] }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            $project: {
+                                _id: 1,
+                                title: 1,
+                                auctionNumber: 1,
+                                endDate: 1,
+                            }
+                        }
+                    ],
+                    as: "auction"
+                }
+            },
+            {
+                $addFields: {
+                    auction: {
+                        $arrayElemAt: ["$auction", 0]
+                    }
+                }
+            },
+            {
+                $sort: { createdAt: -1 }
+            },
+            {
+                $skip: skip
+            },
+            {
+                $limit: limit
+            }
+        ]);
         const totalLots = await Lot.countDocuments(filters);
         return res.status(200).json({
             success: false,
@@ -259,12 +310,23 @@ export const toggleFeaturedLot = async (req, res) => {
     }
     try {
         const lot = await Lot.findById(id);
+
         if (!lot) {
             return res.status(400).json({
                 success: false,
                 message: "Lot does not exists."
             })
         }
+        const isLotAssigned = await Auction.exists({
+            lots: lot._id
+        })
+        if (!isLotAssigned) {
+            return res.status(400).json({
+                success: false,
+                message: "This lot is not assigned to any auction. Please assigned it to an auction first"
+            })
+        }
+
         if (lot.featured === true) {
             lot.featured = false,
                 lot.featuredAt = null,
@@ -355,7 +417,44 @@ export const getAllLotsPublic = async (req, res) => {
 
 export const getAllFeaturedLots = async (req, res) => {
     try {
-        const lots = await Lot.find({ featured: true });
+        const lots = await Lot.aggregate([
+            {
+                $match: {
+                    featured: true
+                }
+            },
+            {
+                $lookup: {
+                    from: "auctions",
+                    let: { lotId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $in: [
+                                        "$$lotId",
+                                        { $ifNull: ["$lots", []] }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            $project: {
+                                endDate: 1,
+                            }
+                        }
+                    ],
+                    as: 'auction'
+                }
+            },
+            {
+                $addFields: {
+                    auction: {
+                        $arrayElemAt: ["$auction", 0]
+                    }
+                }
+            }
+        ])
         return res.status(200).json({
             success: true,
             message: "Lots fetched successfully",
@@ -366,6 +465,42 @@ export const getAllFeaturedLots = async (req, res) => {
         return res.status(e.statusCode || 400).json({
             success: false,
             message: "Lots fetched successfully."
+        })
+    }
+}
+
+export const getSingleLotPublic = async (req, res) => {
+    const id = req.params.id;
+    try {
+        const singleLot = await Lot.findById(id).lean();
+        if (!singleLot) {
+            return res.status(400).json({
+                success: false,
+                message: "Lot does not exists"
+            })
+        }
+        const auction = await Auction.findOne({
+            lots: singleLot._id
+        }).lean()
+        if (!auction) {
+            return res.status(400).json({
+                success: false,
+                message: "Auction does not exists."
+            })
+        }
+        const data = {
+            ...singleLot, auction: { ...auction }
+        }
+        return res.status(200).json({
+            success: true,
+            message: "Lot fetched successfully.",
+            lot: data
+        })
+    } catch (e) {
+        console.log(e);
+        return res.status(500).json({
+            success: false,
+            message: "Server error",
         })
     }
 }

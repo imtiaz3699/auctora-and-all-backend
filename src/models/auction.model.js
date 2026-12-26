@@ -35,7 +35,7 @@ const auctionSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ["DRAFT","CURRENT", "UPCOMING", "LIVE", "COMPLETED", "CANCELLED"],
+        enum: ["DRAFT", "CURRENT", "UPCOMING", "LIVE", "COMPLETED", "CANCELLED"],
         default: "DRAFT"
     },
     currency: {
@@ -51,10 +51,14 @@ const auctionSchema = new mongoose.Schema({
         type: Boolean,
         default: false,
     },
-    featuredAt:{
-        type:Date,
-        default:null,
-    }
+    featuredAt: {
+        type: Date,
+        default: null,
+    },
+    lots: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Lot",
+    }]
 
 }, { timestamps: true })
 

@@ -11,11 +11,12 @@ export const createAuction = async (req, res) => {
         })
     }
     try {
-        const { title, description, auctionNumber, startDate, endDate, createdBy, categoryId } = req.body;
+        const { title, description, auctionNumber, startDate, endDate, lots } = req.body;
         const error = {};
         if (!title) {
             error.title = "Title is required."
         }
+
         if (!description) {
             error.description = "Desccription is required."
         }
@@ -74,7 +75,7 @@ export const createAuction = async (req, res) => {
             endDate,
             createdBy: req.user.id,
             thumbnail: thumbnailId,
-            categoryId: categoryId,
+            lots: lots,
         })
         return res.status(200).json({
             success: true,
@@ -85,7 +86,7 @@ export const createAuction = async (req, res) => {
         console.log(e);
         return res.status(500).json({
             success: false,
-            message: "Server error."
+            message: e.message || "Server error."
         })
     }
 }
@@ -103,15 +104,16 @@ export const updateAuction = async (req, res) => {
                 success: false,
                 message: "Auction does not exist."
             });
-        }
+        }   
+        console.log(req?.body?.title ?? existingAuction?.title,'fasdlfjkshaldkfjhasldjh')
 
         // Merge existing values with incoming values
-        const title = req?.body?.title ?? existingAuction?.title;
-        const description = req?.body?.description ?? existingAuction?.description;
-        const auctionNumber = req?.body?.auctionNumber ?? existingAuction?.auctionNumber;
-        const startDate = req?.body?.startDate ?? existingAuction?.startDate;
-        const endDate = req?.body?.endDate ?? existingAuction?.endDate;
-        const categoryId = req?.body?.categoryId ?? existingAuction?.categoryId;
+        const title = req?.body?.title || existingAuction?.title;
+        const description = req?.body?.description || existingAuction?.description;
+        const auctionNumber = req?.body?.auctionNumber || existingAuction?.auctionNumber;
+        const startDate = req?.body?.startDate || existingAuction?.startDate;
+        const endDate = req?.body?.endDate || existingAuction?.endDate;
+        const categoryId = req?.body?.categoryId || existingAuction?.categoryId;
 
         // Validation
         const error = {};

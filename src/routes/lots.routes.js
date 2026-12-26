@@ -32,7 +32,7 @@ router.delete("/delete-lot/:id",
     deleteLot);
 
 router.put("/toggle-featured-lots/:id/:time",
-    dashboardAuthenticate,
-    authorizePermissions("lot.update"),
+    // dashboardAuthenticate,
+    // authorizePermissions("lot.update"),
     toggleFeaturedLot)
 export default router;

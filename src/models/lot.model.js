@@ -48,7 +48,11 @@ const lotSchema = new mongoose.Schema({
         default: 0,
         required: true
     },
-
+    categoryId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Category",
+        default: null,
+    },
     images: [
         {
             url: {
@@ -74,6 +78,37 @@ const lotSchema = new mongoose.Schema({
     featuredAt: {
         type: Date,
         default: null,
+    },
+    condition: {
+        overall: {
+            type: String,
+            enum: [
+                "New",
+                "Like New",
+                "Excellent",
+                "Very Good",
+                "Good",
+                "Fair",
+                "Poor"
+            ],
+            default: "Good"
+        },
+        authenticity: {
+            type: String,
+            default: ""
+        },
+        defects: {
+            type: String,
+            default: ""
+        },
+        restoration: {
+            type: String,
+            default: ""
+        },
+        notes: {
+            type: String,
+            default: ""
+        }
     }
 }, { timestamps: true });
 
