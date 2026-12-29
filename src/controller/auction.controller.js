@@ -104,58 +104,7 @@ export const updateAuction = async (req, res) => {
                 success: false,
                 message: "Auction does not exist."
             });
-        }   
-        console.log(req?.body?.title ?? existingAuction?.title,'fasdlfjkshaldkfjhasldjh')
-
-        // Merge existing values with incoming values
-        const title = req?.body?.title || existingAuction?.title;
-        const description = req?.body?.description || existingAuction?.description;
-        const auctionNumber = req?.body?.auctionNumber || existingAuction?.auctionNumber;
-        const startDate = req?.body?.startDate || existingAuction?.startDate;
-        const endDate = req?.body?.endDate || existingAuction?.endDate;
-        const categoryId = req?.body?.categoryId || existingAuction?.categoryId;
-
-        // Validation
-        const error = {};
-
-        if (!title) {
-            error.title = "Title is required.";
         }
-
-        if (!description) {
-            error.description = "Description is required.";
-        }
-
-        if (!auctionNumber) {
-            error.auctionNumber = "Auction number is required.";
-        }
-
-        if (!startDate || isNaN(Date.parse(startDate))) {
-            error.startDate = "Start date is required.";
-        }
-
-        if (!endDate || isNaN(Date.parse(endDate))) {
-            error.endDate = "End date is required.";
-        }
-
-        if (
-            startDate &&
-            endDate &&
-            new Date(endDate) <= new Date(startDate)
-        ) {
-            error.endDate = "End date must be after start date.";
-        }
-
-        if (Object.keys(error).length > 0) {
-            return res.status(400).json({
-                success: false,
-                error
-            });
-        }
-
-        // Check duplicate title or auction number
-        console.log(req.file)
-        // Upload new thumbnail if provided
         if (req.file) {
             const bucket = getBucket();
 
@@ -178,30 +127,34 @@ export const updateAuction = async (req, res) => {
 
             newThumbnailId = uploadStream.id;
         }
-
+        const { lots, updateData } = req.body;
         // Update auction
+        const updateQuery = {
+            $set: {
+                ...updateData,
+                ...(newThumbnailId && {
+                    thumbnail: newThumbnailId
+                })
+            }
+        }
+        if (lots !== undefined) {
+            const lotIds = Array.isArray(lots) ? lots : JSON.parse(lots)
+            if (lotIds?.length > 0) {
+                updateQuery.$addToSet = {
+                    lots: {
+                        $each: lotIds
+                    }
+                }
+            }
+        }
         const updatedAuction = await Auction.findByIdAndUpdate(
             id,
-            {
-                $set: {
-                    title,
-                    description,
-                    auctionNumber,
-                    startDate,
-                    endDate,
-                    categoryId,
-                    ...(newThumbnailId && {
-                        thumbnail: newThumbnailId
-                    })
-                }
-            },
+            updateQuery,
             {
                 new: true,
                 runValidators: true
             }
         );
-
-        // Delete previous thumbnail after successful update
         if (newThumbnailId && existingAuction.thumbnail) {
             try {
                 const bucket = getBucket();
@@ -210,13 +163,11 @@ export const updateAuction = async (req, res) => {
                 console.log("Old thumbnail deletion failed:", error);
             }
         }
-
         return res.status(200).json({
             success: true,
             message: "Auction updated successfully.",
             auction: updatedAuction
         });
-
     } catch (e) {
         console.log(e);
 

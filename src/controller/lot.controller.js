@@ -3,98 +3,268 @@ import { Auction } from "../models/auction.model.js";
 
 import { uploadToCloudinary, deleteFromCloudinary } from "../services/services.cloudinary.js";
 import mongoose from "mongoose";
+
 export const createLot = async (req, res) => {
     let uploadedImages = [];
-    if (!req.body) {
-        return res.status(409).json({
-            success: false,
-            message: "Lot body is required."
-        })
-    }
-    try {
-        const { title, description, lotNumber, brand, model, startingPrice, minimumBidIncrement, categoryId } = req.body;
 
-        const error = {};
-        if (!categoryId) {
-            error.categoryId = "Category is required."
-        }
-        if (!lotNumber) error.lotNumber = "Lot number is required."
-        if (!minimumBidIncrement || isNaN(Number(minimumBidIncrement)) || Number(minimumBidIncrement) < 0) {
-            error.minimumBidIncrement = "Minimum bid increment is required and must be a non-negative number."
-        }
-        if (!title) error.title = "Title is required."
-        if (!description) error.description = "Descriptiono is required"
-        if (!brand) error.brand = "Brand is required."
-        if (!model) error.model = "Model is required."
-        if (startingPrice === undefined || startingPrice === "") {
-            error.startingPrice = "Starting price is required."
-        } else if (!Number.isFinite(Number(startingPrice)) || Number(startingPrice) < 0) {
-            error.startingPrice = "Starting price must be a valid non-negative number."
-        }
-        if (Object.keys(error).length > 0) {
-            return res.status(200).json({
+    try {
+        if (!req.body || Object.keys(req.body).length === 0) {
+            return res.status(400).json({
                 success: false,
-                error: error
-            })
+                message: "Lot body is required."
+            });
         }
+
+        const {
+            title,
+            description,
+            lotNumber,
+            brand,
+            model,
+            startingPrice,
+            minimumBidIncrement,
+            categoryId,
+            productType,
+            gender,
+            yearOfManufacture,
+            auctionId,
+        } = req.body;
+
+        // Parse JSON fields from Postman form-data
+        const parseJsonField = (value, fieldName, defaultValue) => {
+            if (value === undefined || value === "") {
+                return defaultValue;
+            }
+
+            if (typeof value === "object") {
+                return value;
+            }
+
+            try {
+                return JSON.parse(value);
+            } catch {
+                throw new Error(`Invalid JSON format for ${fieldName}.`);
+            }
+        };
+
+        const specifications = parseJsonField(
+            req.body.specifications,
+            "specifications",
+            {}
+        );
+
+        const condition = parseJsonField(
+            req.body.condition,
+            "condition",
+            {}
+        );
+
+        const includedAccessories = parseJsonField(
+            req.body.includedAccessories,
+            "includedAccessories",
+            []
+        );
+
+        // Validate required fields
+        const error = {};
+
+        if (!categoryId) {
+            error.categoryId = "Category is required.";
+        }
+
+        if (!lotNumber) {
+            error.lotNumber = "Lot number is required.";
+        }
+
+        if (
+            minimumBidIncrement === undefined ||
+            minimumBidIncrement === "" ||
+            !Number.isFinite(Number(minimumBidIncrement)) ||
+            Number(minimumBidIncrement) < 0
+        ) {
+            error.minimumBidIncrement =
+                "Minimum bid increment must be a non-negative number.";
+        }
+
+        if (!title) error.title = "Title is required.";
+
+        if (!description) {
+            error.description = "Description is required.";
+        }
+
+        if (!brand) error.brand = "Brand is required.";
+
+        if (!model) error.model = "Model is required.";
+
+        if (
+            startingPrice === undefined ||
+            startingPrice === "" ||
+            !Number.isFinite(Number(startingPrice)) ||
+            Number(startingPrice) < 0
+        ) {
+            error.startingPrice =
+                "Starting price must be a valid non-negative number.";
+        }
+
+        // Validate product type
+        if (
+            productType &&
+            !["BAG", "WATCH", "JEWELRY"].includes(productType)
+        ) {
+            error.productType = "Invalid product type.";
+        }
+
+        // Validate gender
+        if (
+            gender &&
+            !["MEN", "WOMEN", "UNISEX"].includes(gender)
+        ) {
+            error.gender = "Invalid gender.";
+        }
+
+        // Validate year
+        if (
+            yearOfManufacture !== undefined &&
+            yearOfManufacture !== "" &&
+            !Number.isInteger(Number(yearOfManufacture))
+        ) {
+            error.yearOfManufacture = "Invalid manufacture year.";
+        }
+
+        if (
+            !Array.isArray(includedAccessories) ||
+            !includedAccessories.every(item => typeof item === "string")
+        ) {
+            error.includedAccessories =
+                "Included accessories must be an array of strings.";
+        }
+
+        if (
+            !specifications ||
+            typeof specifications !== "object" ||
+            Array.isArray(specifications)
+        ) {
+            error.specifications = "Specifications must be an object.";
+        }
+
+        if (
+            !condition ||
+            typeof condition !== "object" ||
+            Array.isArray(condition)
+        ) {
+            error.condition = "Condition must be an object.";
+        }
+
+        if (Object.keys(error).length > 0) {
+            return res.status(400).json({
+                success: false,
+                error
+            });
+        }
+
+        // Check duplicate lot
         const lotExists = await Lot.findOne({
             $or: [
                 { lotNumber },
                 { title }
             ]
-        })
+        });
+
         if (lotExists) {
-            res.status(409).json({
+            return res.status(409).json({
                 success: false,
                 message: "Lot already exists."
-            })
+            });
         }
 
+        // Upload images to Cloudinary
         if (req.files?.length) {
             const results = await Promise.allSettled(
                 req.files.map(file =>
-                    uploadToCloudinary(file.buffer, "auction-lots")
+                    uploadToCloudinary(
+                        file.buffer,
+                        "auction-lots"
+                    )
                 )
             );
-            uploadedImages = results.filter(result => result.status === 'fulfilled').map(result => result.value);
-            const failedUpload = results.find(result => result.status === "rejected")
+
+            uploadedImages = results
+                .filter(result => result.status === "fulfilled")
+                .map(result => result.value);
+
+            const failedUpload = results.find(
+                result => result.status === "rejected"
+            );
+
             if (failedUpload) {
                 await Promise.allSettled(
-                    uploadedImages.map(image => deleteFromCloudinary(image.public_id))
-                )
+                    uploadedImages.map(image =>
+                        deleteFromCloudinary(image.public_id)
+                    )
+                );
+
                 uploadedImages = [];
+
                 throw failedUpload.reason;
             }
         }
+
+        // Create lot
         const lot = await Lot.create({
-            // auctionId,
             lotNumber,
             title: title.trim(),
             description,
             brand,
             model,
+            auctionId,
+            productType: productType || null,
+            gender: gender || "UNISEX",
+
+            yearOfManufacture:
+                yearOfManufacture === undefined ||
+                    yearOfManufacture === ""
+                    ? null
+                    : Number(yearOfManufacture),
+
             startingPrice: Number(startingPrice),
-            images: uploadedImages,
+            currentBid: 0,
             minimumBidIncrement: Number(minimumBidIncrement),
+
             categoryId,
-        })
-        return res.status(200).json({
+
+            specifications,
+            condition,
+            includedAccessories,
+
+            images: uploadedImages,
+
+            status: "DRAFT",
+            featured: false,
+            featuredAt: null
+        });
+
+        return res.status(201).json({
             success: true,
             message: "Lot has been created.",
-            lot: lot,
-        })
+            lot
+        });
+
     } catch (e) {
+
+        // Clean up uploaded images if creation fails
         await Promise.allSettled(
-            uploadedImages.map((image) =>
+            uploadedImages.map(image =>
                 deleteFromCloudinary(image.public_id)
             )
         );
+
         return res.status(500).json({
             success: false,
-            message: `Server error ${e}`
-        })
+            message: `Server error: ${e.message}`
+        });
     }
-}
+};
+
 
 export const updateLot = async (req, res) => {
     const id = req.params.id;
@@ -368,9 +538,6 @@ export const toggleFeaturedLot = async (req, res) => {
 }
 
 
-
-//public routes 
-
 export const getAllLotsPublic = async (req, res) => {
     const { title, lotNumber, auction } = req.query;
     const page = parseInt(req.query.page || 1);
@@ -383,12 +550,8 @@ export const getAllLotsPublic = async (req, res) => {
     if (lotNumber) {
         filters.lotNumber = { $regex: lotNumber, $options: "i" }
     }
-    if (auction) {
-        filters.auction = { $regex: auction, $options: "i" }
-    }
-
     try {
-        const getAllLots = await Lot.find(filters)
+        const getAllLots = await Lot.find(filters).populate("auctionId")
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit)
@@ -396,7 +559,7 @@ export const getAllLotsPublic = async (req, res) => {
         const total = await Lot.countDocuments(filters)
         return res.status(200).json({
             success: true,
-            message: "Lots fetched successfully",
+            message: "Lots fetched successfully.",
             data: getAllLots,
             pagination: {
                 total: total,
